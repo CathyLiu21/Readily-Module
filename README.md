@@ -27,7 +27,7 @@ Instead of a black-box chatbot, this module acts as an **Evidence & Verification
 ## Architecture
 - **Backend**: Python FastAPI + PyMuPDF (`fitz`) + SQLite FTS5 + NumPy exact cosine similarity (RRF) + `google-genai` SDK on **Vertex AI** (`gemini-3-flash-preview` default + `text-embedding-005`).
 - **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 (served as static assets from FastAPI in a single container).
-- **Deployment**: Single multi-stage Docker container for **Google Cloud Run**.
+- **Container**: Single multi-stage `Dockerfile` bundling the FastAPI backend and compiled React frontend.
 
 ## Local Development
 
@@ -72,22 +72,6 @@ Open `http://localhost:8080`.
   - **Verbatim Quote Verification:** `180/181` (**99.4%**) on SRF; `185/186` (**99.5%**) on ECM
   - **Deterministic Corpus-Wide Gap Scan:** Every `GAP` item scans all `262` Medi-Cal P&Ps (`2,642` pages) for rare regulatory terms/phrases and surfaces any uninspected keyword hits
   - **Scope & Link Integrity:** `0` OneCare/PACE-only leaks; `0` broken policy/page links
-
-## Deploy to Google Cloud Run
-
-```bash
-gcloud run deploy readily-workbench \
-  --source . \
-  --project <your-gcp-project> \
-  --region us-central1 \
-  --allow-unauthenticated \
-  --memory 2Gi \
-  --cpu 2 \
-  --timeout 180 \
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=True,GOOGLE_CLOUD_PROJECT=<your-gcp-project>,GOOGLE_CLOUD_LOCATION=global,GOOGLE_CLOUD_EMBEDDING_LOCATION=us-central1,GEMINI_MODEL=gemini-3-flash-preview,GEMINI_EMBEDDING_MODEL=text-embedding-005"
-```
-
-*(Ensure the Cloud Run service account has `roles/aiplatform.user` on your GCP project, and place `data/` + `artifacts/policies.db` + `artifacts/embeddings.npz` in the build context before deploying.)*
 
 ## Boundaries & Deliberate Scoping
 - **Proper Usage & Limits**: Built as a triage and evidence-gathering workbench — never auto-submit exported CSVs without human review. Verbatim quote verification proves text presence on the cited page, not legal sufficiency. Policies > 24 pages (e.g., 72-page glossary `AA.1000`) use top-k page retrieval instead of full-document loading.
