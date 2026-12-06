@@ -27,7 +27,7 @@ Instead of a black-box chatbot, this module acts as an **Evidence & Verification
 ## Architecture
 - **Backend**: Python FastAPI + PyMuPDF (`fitz`) + SQLite FTS5 + NumPy exact cosine similarity (RRF) + `google-genai` SDK on **Vertex AI** (`gemini-3-flash-preview` default + `text-embedding-005`).
 - **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 (served as static assets from FastAPI in a single container).
-- **Container**: Single multi-stage `Dockerfile` bundling the FastAPI backend and compiled React frontend.
+- **Deployment**: Packaged as a single multi-stage `Dockerfile` (FastAPI backend + compiled React frontend) and deployed on **Google Cloud Run**.
 
 ## Local Development
 
