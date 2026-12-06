@@ -43,6 +43,18 @@ interface Props {
   extraHeaderAction?: React.ReactNode;
 }
 
+function extractClauseLabel(quote: string | undefined, fallback: string): string {
+  if (!quote) return fallback;
+  const colonIdx = quote.indexOf(':');
+  if (colonIdx > 1 && colonIdx <= 32) {
+    const term = quote.slice(0, colonIdx).trim();
+    if (/^[A-Za-z0-9\s\-()/&']+$/.test(term)) {
+      return `“${term}”`;
+    }
+  }
+  return fallback;
+}
+
 export function AssessmentDetail({
   itemKey,
   headerBadge,
@@ -62,7 +74,9 @@ export function AssessmentDetail({
   const [notesInput, setNotesInput] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [showCandidates, setShowCandidates] = useState(false);
-  const [expandedCompareIdx, setExpandedCompareIdx] = useState<number | null>(null);
+  const [expandedCompareIdx, setExpandedCompareIdx] = useState<number | null>(
+    assessment?.contradiction_flags?.length ? 0 : null
+  );
 
   const [briefLoading, setBriefLoading] = useState(false);
   const [brief, setBrief] = useState<PolicyUpdateBrief | null>(null);
@@ -76,8 +90,8 @@ export function AssessmentDetail({
     setBrief(null);
     setBriefError(null);
     setShowCandidates(false);
-    setExpandedCompareIdx(null);
-  }, [itemKey, assessment?.suggested_citation]);
+    setExpandedCompareIdx(assessment?.contradiction_flags?.length ? 0 : null);
+  }, [itemKey, assessment?.suggested_citation, assessment?.contradiction_flags?.length]);
 
   const handleDecision = (decision: AnalystReview['decision']) => {
     onSaveReview(itemKey, {
@@ -263,7 +277,10 @@ export function AssessmentDetail({
             <div className="rounded-xl border border-orange-300 bg-orange-50/80 p-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-orange-800">
                 <AlertOctagon className="h-4 w-4" />
-                Contradiction / Caveat Watch ({assessment.contradiction_flags.length})
+                Contradiction / Caveat Watch
+                {assessment.contradiction_flags.length > 1
+                  ? ` (${assessment.contradiction_flags.length})`
+                  : ''}
               </div>
               <div className="mt-2.5 space-y-2.5">
                 {assessment.contradiction_flags.map((cf, i) => {
@@ -286,6 +303,12 @@ export function AssessmentDetail({
                     cf.page_a === cf.page_b;
                   const hasDistinctQuotesOnSamePage =
                     samePageInternal && Boolean(evA?.quote && evB?.quote && evA.quote !== evB.quote);
+                  const clauseLabelA = hasDistinctQuotesOnSamePage
+                    ? ` · ${extractClauseLabel(evA?.quote, 'Clause 1')}`
+                    : '';
+                  const clauseLabelB = hasDistinctQuotesOnSamePage
+                    ? ` · ${extractClauseLabel(evB?.quote, 'Clause 2')}`
+                    : '';
                   const isComparing = expandedCompareIdx === i;
 
                   return (
@@ -302,158 +325,240 @@ export function AssessmentDetail({
                             ? 'P&P vs. DHCS Rule Conflict'
                             : 'Internal P&P Contradiction'}
                         </span>
-                        <button
-                          onClick={() => setExpandedCompareIdx(isComparing ? null : i)}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold transition ${
-                            isComparing
-                              ? 'bg-[#0F2942] text-white'
-                              : 'border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'
-                          }`}
-                        >
-                          <Columns2 className="h-3 w-3" />
-                          {isComparing ? 'Hide Compare' : 'Compare Side-by-Side'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {hasDistinctQuotesOnSamePage && (
+                            <button
+                              onClick={() =>
+                                onInspect({
+                                  kind: 'policy',
+                                  policyId: cf.policy_a,
+                                  pageNumber: cf.page_a,
+                                  highlightQuote: evA?.quote,
+                                  secondaryQuote: evB?.quote,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-200"
+                            >
+                              Highlight Both on p.{cf.page_a} <ArrowRight className="h-3 w-3" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setExpandedCompareIdx(isComparing ? null : i)}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+                              isComparing
+                                ? 'bg-[#0F2942] text-white'
+                                : 'border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Columns2 className="h-3 w-3" />
+                            {isComparing ? 'Hide Side-by-Side' : 'Compare Side-by-Side'}
+                          </button>
+                        </div>
                       </div>
                       <p className="leading-relaxed">{cf.description}</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {cf.policy_a_valid !== false ? (
-                          <button
-                            onClick={() =>
-                              onInspect({
-                                kind: 'policy',
-                                policyId: cf.policy_a,
-                                pageNumber: cf.page_a,
-                                highlightQuote: evA?.quote,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded bg-orange-100 px-2 py-0.5 font-semibold text-orange-900 hover:bg-orange-200"
-                          >
-                            Inspect {cf.policy_a} p.{cf.page_a}
-                            {hasDistinctQuotesOnSamePage ? ' (Clause 1)' : ''}{' '}
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        ) : (
-                          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-900">
-                            Ref: {cf.policy_a} p.{cf.page_a}
-                          </span>
-                        )}
-                        {samePageInternal && !hasDistinctQuotesOnSamePage ? null : cf.policy_b_valid !== false ? (
-                          <button
-                            onClick={() =>
-                              onInspect({
-                                kind: 'policy',
-                                policyId: cf.policy_b,
-                                pageNumber: cf.page_b,
-                                highlightQuote: evB?.quote,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded bg-orange-100 px-2 py-0.5 font-semibold text-orange-900 hover:bg-orange-200"
-                          >
-                            Inspect {cf.policy_b} p.{cf.page_b}
-                            {hasDistinctQuotesOnSamePage ? ' (Clause 2)' : ''}{' '}
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        ) : dhcsInspectTarget ? (
-                          <button
-                            onClick={() => onInspect(dhcsInspectTarget)}
-                            title={
-                              dhcsInspectTarget.kind === 'srf'
-                                ? `Open Regulatory Questionnaire.pdf page ${dhcsInspectTarget.pageNumber} (cites ${cf.policy_b} p.${cf.page_b})`
-                                : `Open ECM Policy Guidelines.pdf page ${dhcsInspectTarget.pageNumber}`
-                            }
-                            className="inline-flex items-center gap-1 rounded bg-sky-100 px-2 py-0.5 font-semibold text-sky-900 hover:bg-sky-200"
-                          >
-                            Inspect DHCS Ref: {cf.policy_b} p.{cf.page_b}
-                            {dhcsInspectTarget.kind === 'srf' && ` (SRF p.${dhcsInspectTarget.pageNumber})`}
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        ) : (
-                          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-900">
-                            DHCS Ref: {cf.policy_b} p.{cf.page_b}
-                          </span>
-                        )}
-                      </div>
+
+                      {!isComparing && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {cf.policy_a_valid !== false ? (
+                            <button
+                              onClick={() =>
+                                onInspect({
+                                  kind: 'policy',
+                                  policyId: cf.policy_a,
+                                  pageNumber: cf.page_a,
+                                  highlightQuote: evA?.quote,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-100 px-2 py-0.5 font-semibold text-amber-950 hover:bg-amber-200"
+                            >
+                              Inspect {cf.policy_a} p.{cf.page_a}
+                              {clauseLabelA} <ArrowRight className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-900">
+                              Ref: {cf.policy_a} p.{cf.page_a}
+                            </span>
+                          )}
+                          {samePageInternal && !hasDistinctQuotesOnSamePage ? null : cf.policy_b_valid !== false ? (
+                            <button
+                              onClick={() =>
+                                onInspect({
+                                  kind: 'policy',
+                                  policyId: cf.policy_b,
+                                  pageNumber: cf.page_b,
+                                  secondaryQuote: evB?.quote,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-100 px-2 py-0.5 font-semibold text-rose-950 hover:bg-rose-200"
+                            >
+                              Inspect {cf.policy_b} p.{cf.page_b}
+                              {clauseLabelB} <ArrowRight className="h-3 w-3" />
+                            </button>
+                          ) : dhcsInspectTarget ? (
+                            <button
+                              onClick={() => onInspect(dhcsInspectTarget)}
+                              title={
+                                dhcsInspectTarget.kind === 'srf'
+                                  ? `Open Regulatory Questionnaire.pdf page ${dhcsInspectTarget.pageNumber} (${cf.policy_b} p.${cf.page_b})`
+                                  : `Open ECM Policy Guidelines.pdf page ${dhcsInspectTarget.pageNumber}`
+                              }
+                              className="inline-flex items-center gap-1 rounded bg-sky-100 px-2 py-0.5 font-semibold text-sky-900 hover:bg-sky-200"
+                            >
+                              {dhcsInspectTarget.kind === 'srf'
+                                ? `Verify SRF p.${dhcsInspectTarget.pageNumber}`
+                                : `Verify Guide p.${dhcsInspectTarget.pageNumber}`}
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-900">
+                              DHCS Ref: {cf.policy_b} p.{cf.page_b}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {isComparing && (
                         <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-orange-200 pt-3 sm:grid-cols-2">
-                          {/* Left: DHCS Rule (for Regulatory Mismatch) or Policy B (for Internal Conflict) */}
-                          <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wide text-sky-800">
-                                {isRegMismatch ? `DHCS Rule · ${cf.policy_b} p.${cf.page_b}` : `${cf.policy_b} · p.${cf.page_b}`}
-                              </span>
-                              {isRegMismatch && dhcsInspectTarget ? (
-                                <button
-                                  onClick={() => onInspect(dhcsInspectTarget)}
-                                  className="text-[10px] font-semibold text-sky-700 hover:underline"
-                                >
-                                  Open Source →
-                                </button>
-                              ) : cf.policy_b_valid !== false ? (
-                                <button
-                                  onClick={() =>
-                                    onInspect({
-                                      kind: 'policy',
-                                      policyId: cf.policy_b,
-                                      pageNumber: cf.page_b,
-                                      highlightQuote: evB?.quote,
-                                    })
-                                  }
-                                  className="text-[10px] font-semibold text-sky-700 hover:underline"
-                                >
-                                  Open Source →
-                                </button>
-                              ) : null}
-                            </div>
-                            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-800">
-                              {isRegMismatch
-                                ? requirementText
-                                : evB?.quote ?? `Open ${cf.policy_b} p.${cf.page_b} in the Source Inspector to view the full page text.`}
-                            </p>
-                            {isRegMismatch && (
-                              <p className="mt-1.5 text-[10.5px] text-sky-700">
-                                {dhcsInspectTarget?.kind === 'srf'
-                                  ? `Source: Regulatory Questionnaire.pdf, p.${dhcsInspectTarget.pageNumber} (${sourceRef})`
-                                  : sourceRef}
-                              </p>
-                            )}
-                          </div>
+                          {isRegMismatch ? (
+                            <>
+                              {/* Left: DHCS Rule */}
+                              <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-2.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold uppercase tracking-wide text-sky-800">
+                                    DHCS Rule · {cf.policy_b} p.{cf.page_b}
+                                  </span>
+                                  {dhcsInspectTarget && (
+                                    <button
+                                      onClick={() => onInspect(dhcsInspectTarget)}
+                                      className="text-[10px] font-semibold text-sky-700 hover:underline"
+                                    >
+                                      Open Source →
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-800">
+                                  {requirementText}
+                                </p>
+                                <p className="mt-1.5 text-[10.5px] text-sky-700">
+                                  {dhcsInspectTarget?.kind === 'srf'
+                                    ? `Source: Regulatory Questionnaire.pdf, p.${dhcsInspectTarget.pageNumber} (${sourceRef})`
+                                    : sourceRef}
+                                </p>
+                              </div>
 
-                          {/* Right: CalOptima P&P */}
-                          <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-2.5">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wide text-orange-900">
-                                CalOptima P&amp;P · {cf.policy_a} p.{cf.page_a}
-                              </span>
-                              {cf.policy_a_valid !== false && (
-                                <button
-                                  onClick={() =>
-                                    onInspect({
-                                      kind: 'policy',
-                                      policyId: cf.policy_a,
-                                      pageNumber: cf.page_a,
-                                      highlightQuote: evA?.quote,
-                                    })
-                                  }
-                                  className="text-[10px] font-semibold text-orange-800 hover:underline"
-                                >
-                                  Open Source →
-                                </button>
-                              )}
-                            </div>
-                            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-800">
-                              {evA?.quote ? (
-                                <>&ldquo;{evA.quote}&rdquo;</>
-                              ) : (
-                                `Open ${cf.policy_a} p.${cf.page_a} in the Source Inspector to view the full page text.`
-                              )}
-                            </p>
-                            {evA?.revised_date && (
-                              <p className="mt-1.5 text-[10.5px] text-orange-800">
-                                {evA.policy_title} · Revised {evA.revised_date}
-                              </p>
-                            )}
-                          </div>
+                              {/* Right: CalOptima P&P */}
+                              <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-2.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold uppercase tracking-wide text-orange-900">
+                                    CalOptima P&amp;P · {cf.policy_a} p.{cf.page_a}
+                                  </span>
+                                  {cf.policy_a_valid !== false && (
+                                    <button
+                                      onClick={() =>
+                                        onInspect({
+                                          kind: 'policy',
+                                          policyId: cf.policy_a,
+                                          pageNumber: cf.page_a,
+                                          highlightQuote: evA?.quote,
+                                        })
+                                      }
+                                      className="text-[10px] font-semibold text-orange-800 hover:underline"
+                                    >
+                                      Open Source →
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-800">
+                                  {evA?.quote ? (
+                                    <>&ldquo;{evA.quote}&rdquo;</>
+                                  ) : (
+                                    `Open ${cf.policy_a} p.${cf.page_a} in the Source Inspector to view the full page text.`
+                                  )}
+                                </p>
+                                {evA?.revised_date && (
+                                  <p className="mt-1.5 text-[10.5px] text-orange-800">
+                                    {evA.policy_title} · Revised {evA.revised_date}
+                                  </p>
+                                )}
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              {/* Left: Internal CalOptima P&P Clause A (policy_a) */}
+                              <div className="rounded-lg border border-amber-300 bg-amber-50/70 p-2.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold uppercase tracking-wide text-amber-950">
+                                    Clause A · {cf.policy_a} p.{cf.page_a}
+                                    {clauseLabelA}
+                                  </span>
+                                  {cf.policy_a_valid !== false && (
+                                    <button
+                                      onClick={() =>
+                                        onInspect({
+                                          kind: 'policy',
+                                          policyId: cf.policy_a,
+                                          pageNumber: cf.page_a,
+                                          highlightQuote: evA?.quote,
+                                        })
+                                      }
+                                      className="text-[10px] font-bold text-amber-900 hover:underline"
+                                    >
+                                      Focus Clause A →
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-900">
+                                  {evA?.quote ? (
+                                    <>&ldquo;{evA.quote}&rdquo;</>
+                                  ) : (
+                                    `Open ${cf.policy_a} p.${cf.page_a} in the Source Inspector to view the full page text.`
+                                  )}
+                                </p>
+                                {evA?.revised_date && (
+                                  <p className="mt-1.5 text-[10.5px] font-medium text-amber-900">
+                                    {evA.policy_title} · Revised {evA.revised_date}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Right: Internal CalOptima P&P Clause B (policy_b) */}
+                              <div className="rounded-lg border border-rose-300 bg-rose-50/70 p-2.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold uppercase tracking-wide text-rose-950">
+                                    Clause B (Conflicting) · {cf.policy_b} p.{cf.page_b}
+                                    {clauseLabelB}
+                                  </span>
+                                  {cf.policy_b_valid !== false && (
+                                    <button
+                                      onClick={() =>
+                                        onInspect({
+                                          kind: 'policy',
+                                          policyId: cf.policy_b,
+                                          pageNumber: cf.page_b,
+                                          secondaryQuote: evB?.quote,
+                                        })
+                                      }
+                                      className="text-[10px] font-bold text-rose-900 hover:underline"
+                                    >
+                                      Focus Clause B →
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-900">
+                                  {evB?.quote ? (
+                                    <>&ldquo;{evB.quote}&rdquo;</>
+                                  ) : (
+                                    `Open ${cf.policy_b} p.${cf.page_b} in the Source Inspector to view the full page text.`
+                                  )}
+                                </p>
+                                {evB?.revised_date && (
+                                  <p className="mt-1.5 text-[10.5px] font-medium text-rose-900">
+                                    {evB.policy_title} · Revised {evB.revised_date}
+                                  </p>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>

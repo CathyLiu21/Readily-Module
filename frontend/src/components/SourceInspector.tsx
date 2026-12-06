@@ -16,6 +16,7 @@ export interface InspectorTarget {
   policyId?: string;
   pageNumber: number;
   highlightQuote?: string;
+  secondaryQuote?: string;
   label?: string;
 }
 
@@ -303,24 +304,48 @@ export function SourceInspector({ target, onChangePage }: Props) {
     [displayText, target?.highlightQuote]
   );
 
+  const secondaryRange = useMemo(
+    () => (displayText && target?.secondaryQuote ? findHighlightRange(displayText, target.secondaryQuote) : null),
+    [displayText, target?.secondaryQuote]
+  );
+
+  const rowMatchesQuote = (row: string[], quote?: string): boolean => {
+    if (!quote) return false;
+    const q = tokenize(quote).filter((w) => w.length > 1);
+    if (q.length < 3) return false;
+    const rowWords = new Set(row.flatMap(tokenize));
+    return q.filter((w) => rowWords.has(w)).length / q.length >= 0.7;
+  };
+
   const quoteInTable = useMemo(() => {
-    if (highlightRange || !target?.highlightQuote || parsedTables.length === 0) return false;
+    if (!target?.highlightQuote || parsedTables.length === 0) return false;
     const q = tokenize(target.highlightQuote).filter((w) => w.length > 1);
     if (q.length < 4) return false;
     const tableWords = new Set(parsedTables.flatMap((t) => t.flatMap((r) => r.flatMap(tokenize))));
-    return q.filter((w) => tableWords.has(w)).length / q.length >= 0.8;
+    return !highlightRange && q.filter((w) => tableWords.has(w)).length / q.length >= 0.8;
   }, [highlightRange, target?.highlightQuote, parsedTables]);
+
+  const secondaryInTable = useMemo(() => {
+    if (!target?.secondaryQuote || parsedTables.length === 0) return false;
+    const q = tokenize(target.secondaryQuote).filter((w) => w.length > 1);
+    if (q.length < 4) return false;
+    const tableWords = new Set(parsedTables.flatMap((t) => t.flatMap((r) => r.flatMap(tokenize))));
+    return !secondaryRange && q.filter((w) => tableWords.has(w)).length / q.length >= 0.8;
+  }, [secondaryRange, target?.secondaryQuote, parsedTables]);
 
   useEffect(() => {
     const container = bodyRef.current;
     const mark = markRef.current;
     if (viewMode === 'text' && container && mark) {
-      const top = mark.offsetTop - container.offsetTop - Math.max(40, container.clientHeight * 0.25);
-      container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      const containerRect = container.getBoundingClientRect();
+      const markRect = mark.getBoundingClientRect();
+      const targetScroll =
+        container.scrollTop + (markRect.top - containerRect.top) - Math.max(40, container.clientHeight * 0.22);
+      container.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
     } else if (viewMode === 'text' && container) {
       container.scrollTop = 0;
     }
-  }, [highlightRange, viewMode, displayText]);
+  }, [highlightRange, secondaryRange, quoteInTable, secondaryInTable, viewMode, displayText]);
 
   if (!target) {
     return (
@@ -472,26 +497,69 @@ export function SourceInspector({ target, onChangePage }: Props) {
                 Quote spans line breaks or PDF formatting. Verify in the full text below or switch to <strong>Original PDF</strong>.
               </div>
             )}
-            {quoteInTable && (
-              <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                This quote comes from the table on this page (highlighted below).
+            {(quoteInTable || secondaryInTable) && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-950">
+                <span>
+                  {quoteInTable && secondaryInTable
+                    ? 'Both conflicting clauses are highlighted row-by-row in the extracted table below:'
+                    : 'Matched row highlighted in the extracted table below.'}
+                </span>
+                {quoteInTable && secondaryInTable && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
+                      Clause A
+                    </span>
+                    <span className="rounded bg-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-950">
+                      Clause B (Conflicting)
+                    </span>
+                  </span>
+                )}
               </div>
             )}
             <div className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-slate-950">
-              {highlightRange ? (
-                <>
-                  {displayText.slice(0, highlightRange[0])}
-                  <mark
-                    ref={markRef}
-                    className="rounded bg-amber-200/90 px-0.5 py-0.5 text-slate-950 ring-2 ring-amber-300"
-                  >
-                    {displayText.slice(highlightRange[0], highlightRange[1])}
-                  </mark>
-                  {displayText.slice(highlightRange[1])}
-                </>
-              ) : (
-                displayText || 'No extractable text on this page.'
-              )}
+              {(() => {
+                const ranges: { start: number; end: number; kind: 'primary' | 'secondary' }[] = [];
+                if (highlightRange) {
+                  ranges.push({ start: highlightRange[0], end: highlightRange[1], kind: 'primary' });
+                }
+                if (
+                  secondaryRange &&
+                  (!highlightRange ||
+                    secondaryRange[1] <= highlightRange[0] ||
+                    secondaryRange[0] >= highlightRange[1])
+                ) {
+                  ranges.push({ start: secondaryRange[0], end: secondaryRange[1], kind: 'secondary' });
+                }
+                ranges.sort((a, b) => a.start - b.start);
+                if (ranges.length === 0) {
+                  return displayText || 'No extractable text on this page.';
+                }
+                const parts: React.ReactNode[] = [];
+                let cursor = 0;
+                ranges.forEach((r, idx) => {
+                  if (r.start > cursor) {
+                    parts.push(displayText.slice(cursor, r.start));
+                  }
+                  parts.push(
+                    <mark
+                      key={idx}
+                      ref={idx === 0 ? (el) => { markRef.current = el; } : undefined}
+                      className={
+                        r.kind === 'primary'
+                          ? 'rounded bg-amber-200/90 px-0.5 py-0.5 text-slate-950 ring-2 ring-amber-300'
+                          : 'rounded bg-rose-200/90 px-0.5 py-0.5 text-slate-950 ring-2 ring-rose-300'
+                      }
+                    >
+                      {displayText.slice(r.start, r.end)}
+                    </mark>
+                  );
+                  cursor = r.end;
+                });
+                if (cursor < displayText.length) {
+                  parts.push(displayText.slice(cursor));
+                }
+                return parts;
+              })()}
             </div>
 
             {tidyTables.length > 0 && (
@@ -499,57 +567,109 @@ export function SourceInspector({ target, onChangePage }: Props) {
                 <div className="text-[11px] font-bold uppercase tracking-wide text-[#0F2942]">
                   Extracted table{tidyTables.length > 1 ? 's' : ''} on page {target.pageNumber}
                 </div>
-                {tidyTables.map((t, tIdx) => (
-                  <div
-                    key={tIdx}
-                    ref={quoteInTable && tIdx === 0 ? (el) => { markRef.current = el; } : undefined}
-                    className={`overflow-hidden rounded-lg border ${
-                      quoteInTable ? 'border-amber-300 ring-2 ring-amber-300' : 'border-slate-200'
-                    }`}
-                  >
-                    {t.caption && (
-                      <div className="border-b border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-900">
-                        {t.caption}
-                      </div>
-                    )}
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-slate-200 text-left text-[11px]">
-                        <thead className="bg-slate-100 text-slate-950">
-                          <tr>
-                            {t.header.map((cell, cIdx) => (
-                              <th key={cIdx} className="px-2.5 py-1.5 font-semibold align-bottom">
-                                {cell}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white">
-                          {t.body.map((row, rIdx) => (
-                            <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-slate-50/60' : ''}>
-                              {row.map((cell, cIdx) => (
-                                <td
-                                  key={cIdx}
-                                  className={`px-2.5 py-1.5 align-top ${
-                                    cIdx === 0 ? 'font-medium text-slate-950' : 'text-slate-900'
-                                  }`}
-                                >
+                {tidyTables.map((t, tIdx) => {
+                  const rowStates = t.body.map((row) => ({
+                    isPrimary: rowMatchesQuote(row, target.highlightQuote),
+                    isSecondary: rowMatchesQuote(row, target.secondaryQuote),
+                  }));
+                  const anyRowMatched = rowStates.some((s) => s.isPrimary || s.isSecondary);
+                  let assignedTableRef = false;
+
+                  return (
+                    <div
+                      key={tIdx}
+                      ref={
+                        !highlightRange && !anyRowMatched && quoteInTable && tIdx === 0
+                          ? (el) => {
+                              markRef.current = el;
+                            }
+                          : undefined
+                      }
+                      className={`overflow-hidden rounded-lg border ${
+                        !anyRowMatched && quoteInTable
+                          ? 'border-amber-300 ring-2 ring-amber-300'
+                          : 'border-slate-200'
+                      }`}
+                    >
+                      {t.caption && (
+                        <div className="border-b border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-900">
+                          {t.caption}
+                        </div>
+                      )}
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-slate-200 text-left text-[11px]">
+                          <thead className="bg-slate-100 text-slate-950">
+                            <tr>
+                              {t.header.map((cell, cIdx) => (
+                                <th key={cIdx} className="px-2.5 py-1.5 font-semibold align-bottom">
                                   {cell}
-                                </td>
+                                </th>
                               ))}
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    {t.notes.length > 0 && (
-                      <div className="border-t border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-900">
-                        {t.notes.map((n, nIdx) => (
-                          <p key={nIdx}>{n}</p>
-                        ))}
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 bg-white">
+                            {t.body.map((row, rIdx) => {
+                              const st = rowStates[rIdx];
+                              const needsRef =
+                                !highlightRange && !assignedTableRef && (st.isPrimary || st.isSecondary);
+                              if (needsRef) assignedTableRef = true;
+
+                              const rowCls = st.isPrimary
+                                ? 'bg-amber-100/90 ring-2 ring-inset ring-amber-400'
+                                : st.isSecondary
+                                  ? 'bg-rose-100/90 ring-2 ring-inset ring-rose-400'
+                                  : rIdx % 2 === 1
+                                    ? 'bg-slate-50/60'
+                                    : '';
+
+                              return (
+                                <tr
+                                  key={rIdx}
+                                  ref={
+                                    needsRef
+                                      ? (el) => {
+                                          markRef.current = el;
+                                        }
+                                      : undefined
+                                  }
+                                  className={rowCls}
+                                >
+                                  {row.map((cell, cIdx) => (
+                                    <td
+                                      key={cIdx}
+                                      className={`px-2.5 py-1.5 align-top ${
+                                        cIdx === 0 ? 'font-semibold text-slate-950' : 'text-slate-900'
+                                      }`}
+                                    >
+                                      {cIdx === 0 && st.isPrimary && (
+                                        <span className="mr-1.5 inline-block rounded bg-amber-300 px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase text-amber-950">
+                                          Clause A
+                                        </span>
+                                      )}
+                                      {cIdx === 0 && !st.isPrimary && st.isSecondary && (
+                                        <span className="mr-1.5 inline-block rounded bg-rose-300 px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase text-rose-950">
+                                          Clause B · Conflict
+                                        </span>
+                                      )}
+                                      {cell}
+                                    </td>
+                                  ))}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      {t.notes.length > 0 && (
+                        <div className="border-t border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-900">
+                          {t.notes.map((n, nIdx) => (
+                            <p key={nIdx}>{n}</p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

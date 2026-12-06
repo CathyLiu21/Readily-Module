@@ -199,9 +199,9 @@ def update_llm_state(
             raise ValueError(f"Unsupported model '{active_model}'. Allowed: {[m['id'] for m in MODEL_CATALOG]}")
         new_model = MODEL_MAP[active_model]["id"]
 
-    new_limit = state["budget_limit_usd"]
+    new_limit = min(HARD_BUDGET_CAP_USD, state["budget_limit_usd"])
     if budget_limit_usd is not None:
-        new_limit = max(0.01, min(100.0, float(budget_limit_usd)))
+        new_limit = max(0.01, min(HARD_BUDGET_CAP_USD, float(budget_limit_usd)))
 
     now = datetime.now(timezone.utc).isoformat()
     with _BUDGET_LOCK:

@@ -7,12 +7,12 @@ Alex's core constraint: *"When I get it wrong, we get a finding... I'd rather ta
 
 Instead of a black-box chatbot, this module acts as an **Evidence & Verification Workbench** with four tabs:
 0. **Overview & Guide**:
-   - Explains the goal, how the 3 datasets connect (`Public Policies/` shared evidence base vs. two independent DHCS regulatory inputs), step-by-step usage with one-click demo jumps, and clear proper-usage boundaries.
+   - Plain-English product overview, workspace scope strip (`262` Medi-Cal P&Ps vs. two independent DHCS inputs), workflow launch cards with one-click demo jumps (`Q15`, `Q11`, `Streamlined Auth`), and pre-sign-off guardrails.
 1. **Questionnaire Audit (`Regulatory Questionnaire.pdf`, 64 Hospice APL 25-008 questions)**:
    - Hybrid semantic (`text-embedding-005`) + lexical (`SQLite FTS5 BM25`) retrieval fused via Reciprocal Rank Fusion (RRF), automatically scoped to the **262 Medi-Cal P&Ps** (excluding 111 OneCare/PACE-only PDFs).
    - Two-stage context assembly: loads the **full primary policy** (when ≤ 24 pages, e.g., all 18 pages of `GG.1503`) plus up to 8 cross-policy pages so mid-document caveats and contradictions are never missed.
-   - Verbatim quotes server-verified against extracted PDF text (with cross-page span matching & page-number snapping), **Terminology Equivalence Check**, **Contradiction / Caveat Watch** (separating Internal P&P Conflicts from P&P-vs.-DHCS mismatches, with inline **Compare Side-by-Side**), and a **Deterministic Corpus Gap Scan** across all 262 Medi-Cal P&Ps (2,642 pages) on every `GAP`.
-   - Click any citation (or **Verify SRF p.X**) to open the **Source Inspector** (highlighted page text, clean HTML table rendering, and embedded original signed PDF at `#page=N`).
+   - Verbatim quotes server-verified against extracted PDF text (with cross-page span matching & page-number snapping), **Terminology Check**, **Contradiction / Caveat Watch** (separating Internal P&P Conflicts from P&P-vs.-DHCS mismatches, with auto-expanded **Side-by-Side Comparison**), and a **Deterministic Corpus Gap Scan** across all 262 Medi-Cal P&Ps (2,642 pages) on every `GAP`.
+   - Click any citation (or **Verify SRF p.X**) to open the **Source Inspector** (highlighted page text, clean HTML table rendering with color-coded row-level `Clause A` / `Clause B` conflict highlights, and embedded original signed PDF at `#page=N`).
    - Human-in-the-loop sign-off (`Approve Yes` / `Confirm Gap` / `Flag Owner`) persisted to SQLite with **Submission-Ready CSV** and **Eval JSONL** exports.
 2. **Policy Guide Gap Scanner (`ECM Policy Guidelines.pdf`, 145 pages — Updated January 2026)**:
    - Chapter navigator with **`Updated Jan 2026`** badges + **Paste Any Narrative Text** mode.
@@ -21,8 +21,8 @@ Instead of a black-box chatbot, this module acts as an **Evidence & Verification
 3. **Policy Search (`373` P&Ps)**:
    - Instant exact-cosine + BM25 hybrid search with a **Medi-Cal only** filter and live Source Inspector.
 
-### Model Selector & Hard Budget Guardrail
-- Built-in top-bar **Vertex AI Gemini Model Selector** supporting 3 tiers (`gemini-2.5-flash` / `gemini-3-flash-preview` / `gemini-2.5-pro`) with live token & USD spend tracking in SQLite and a **server-enforced hard budget cap** (returns `HTTP 429` if reached while precomputed baselines and PDF views keep working at `$0.00`).
+### Model Selector, Caching & Hard Budget Guardrail
+- Built-in top-bar **Vertex AI Gemini Model Selector** (`gemini-2.5-flash` / `gemini-3-flash-preview` / `gemini-2.5-pro`) with live token & USD spend tracking in SQLite, response caching on live checks/briefs, per-IP rate limiting, and a **server-enforced `$1.00` hard budget cap** (returns `HTTP 429` if reached while precomputed baselines and PDF views keep working at `$0.00`). Public demo mode locks the cap and Pro tier to prevent runaway spend.
 
 ## Architecture
 - **Backend**: Python FastAPI + PyMuPDF (`fitz`) + SQLite FTS5 + NumPy exact cosine similarity (RRF) + `google-genai` SDK on **Vertex AI** (`gemini-3-flash-preview` default + `text-embedding-005`).

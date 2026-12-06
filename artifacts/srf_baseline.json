@@ -2230,7 +2230,7 @@
       "suggested_answer": "Needs Review",
       "confidence": "High",
       "summary": "While GG.1503 correctly defines 'Terminally Ill' as having a life expectancy of six months or less, the policy's glossary contains a conflicting definition for 'Terminal Illness' as one year or less. Additionally, the P&P references federal regulations (42 CFR 418.22) but lacks the explicit statement required by APL 25-008 that federal law requires the physician certification to specify the six-month prognosis.",
-      "suggested_citation": "GG.1503, pp. 2, 7, 18; GG.1325, p. 21",
+      "suggested_citation": "GG.1503, pp. 2, 7, 18",
       "sub_checks": [
         {
           "clause": "Definition of 'terminally ill' as life expectancy of six months or less if the illness runs its normal course.",
@@ -2245,7 +2245,7 @@
         {
           "clause": "Internal consistency regarding the terminal prognosis timeframe.",
           "status": "MISSING",
-          "note": "GG.1503 (p. 18) and GG.1325 (p. 21) define 'Terminal Illness' as one year or less, contradicting the 'Terminally Ill' definition of six months."
+          "note": "GG.1503 (p. 18) defines 'Terminal Illness' as one year or less in the same glossary, contradicting its 'Terminally Ill' definition of six months or less."
         }
       ],
       "evidence": [
@@ -2277,36 +2277,20 @@
           "quote_verified": true
         }
       ],
-      "terminology_flags": [
-        {
-          "regulator_term": "terminally ill",
-          "plan_term": "Terminal Illness",
-          "explanation": "The plan uses 'Terminally Ill' for the 6-month definition but 'Terminal Illness' for a 1-year definition, which may lead to audit findings if the 1-year definition is applied to hospice eligibility."
-        }
-      ],
+      "terminology_flags": [],
       "contradiction_flags": [
         {
           "conflict_type": "INTERNAL_POLICY_CONFLICT",
-          "description": "The glossary in GG.1503 defines 'Terminally Ill' as 6 months or less but defines 'Terminal Illness' as 1 year or less on the same page.",
+          "description": "On the same glossary page (GG.1503 p. 18), 'Terminally Ill' is defined as a life expectancy of 6 months or less, while 'Terminal Illness' is defined right beside it as 1 year or less.",
           "policy_a": "GG.1503",
           "page_a": 18,
           "policy_b": "GG.1503",
           "page_b": 18,
           "policy_a_valid": true,
           "policy_b_valid": true
-        },
-        {
-          "conflict_type": "REGULATORY_MISMATCH",
-          "description": "Policy GG.1325 defines Terminal Illness as 1 year or less, which conflicts with the APL 25-008 requirement for a 6-month prognosis for hospice services.",
-          "policy_a": "GG.1325",
-          "page_a": 21,
-          "policy_b": "APL 25-008",
-          "page_b": 4,
-          "policy_a_valid": true,
-          "policy_b_valid": false
         }
       ],
-      "recommended_action": "Update GG.1503 and GG.1325 glossaries to ensure 'Terminal Illness' and 'Terminally Ill' consistently reflect the 6-month prognosis for hospice. Add explicit language to GG.1503 Section III.A.1 stating: 'Federal law requires that the physician certification must specify that the individual's prognosis is for a life expectancy of six months or less if the terminal illness runs its normal course.'",
+      "recommended_action": "Align the GG.1503 p. 18 glossary so 'Terminal Illness' and 'Terminally Ill' both specify the 6-month hospice prognosis (or explicitly scope the 1-year definition to Palliative Care only). Add explicit language to GG.1503 Section III.A.1 stating: 'Federal law requires that the physician certification must specify that the individual's prognosis is for a life expectancy of six months or less if the terminal illness runs its normal course.'",
       "retrieved_candidates": [
         {
           "policy_id": "GG.1503",

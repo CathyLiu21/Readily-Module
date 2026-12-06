@@ -96,7 +96,30 @@ export function PolicyGuideTab({
 
   useEffect(() => {
     if (!selectedObl) return;
-    const firstEv = selectedObl.assessment.evidence?.[0];
+    const a = selectedObl.assessment;
+    const cf0 = a.contradiction_flags?.[0];
+    if (
+      cf0 &&
+      cf0.conflict_type !== 'REGULATORY_MISMATCH' &&
+      cf0.policy_a === cf0.policy_b &&
+      cf0.page_a === cf0.page_b
+    ) {
+      const samePageEvs = (a.evidence ?? []).filter(
+        (e) => e.policy_id === cf0.policy_a && e.page_number === cf0.page_a
+      );
+      if (samePageEvs.length >= 2) {
+        setInspector({
+          kind: 'policy',
+          policyId: cf0.policy_a,
+          pageNumber: cf0.page_a,
+          highlightQuote: samePageEvs[0].quote,
+          secondaryQuote: samePageEvs[1].quote,
+        });
+        return;
+      }
+    }
+
+    const firstEv = a.evidence?.[0];
     if (firstEv) {
       setInspector({
         kind: 'policy',

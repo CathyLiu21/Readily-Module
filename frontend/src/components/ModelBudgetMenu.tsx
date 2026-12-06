@@ -3,12 +3,12 @@ import { Check, ChevronDown, Cpu, Lock, RotateCcw, Wallet } from 'lucide-react';
 import { api } from '../lib/api';
 import type { LLMSettingsState } from '../types';
 
-const PRESET_CAPS = [0.5, 1.0, 2.0, 5.0];
+const PRESET_CAPS = [0.25, 0.5, 1.0];
 
 export function ModelBudgetMenu() {
   const [state, setState] = useState<LLMSettingsState | null>(null);
   const [open, setOpen] = useState(false);
-  const [customCap, setCustomCap] = useState('2.00');
+  const [customCap, setCustomCap] = useState('1.00');
   const [saving, setSaving] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -53,9 +53,10 @@ export function ModelBudgetMenu() {
 
   const handleSetCap = async (limitUsd: number) => {
     if (!Number.isFinite(limitUsd) || limitUsd <= 0) return;
+    const clamped = Math.min(1.0, limitUsd);
     setSaving(true);
     try {
-      const updated = await api.updateLlmSettings({ budget_limit_usd: limitUsd });
+      const updated = await api.updateLlmSettings({ budget_limit_usd: clamped });
       setState(updated);
       setCustomCap(updated.budget_limit_usd.toFixed(2));
     } finally {
