@@ -1,0 +1,8 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+pymupdf==1.25.5
+google-genai>=1.10.0
+python-dotenv==1.1.0
+numpy>=2.0.0
+pydantic>=2.10.0
+python-multipart==0.0.20

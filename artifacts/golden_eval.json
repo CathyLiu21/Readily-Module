@@ -1,0 +1,190 @@
+{
+  "benchmark_name": "Readily Medi-Cal Compliance Golden Benchmark (v1)",
+  "description": "20 stratified, hand-verified regulatory requirements (16 DHCS APL 25-008 Hospice SRF questions + 4 Jan 2026 CalAIM ECM Policy Guide obligations) audited directly against CalOptima Health's 262 Medi-Cal P&Ps in policies.db.",
+  "items": [
+    {
+      "eval_id": "srf:1",
+      "source": "srf",
+      "key": "1",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [2, 3],
+      "human_rationale": "GG.1503 pp. 2-3 explicitly covers hospice upon member election and defines two 90-day periods followed by unlimited 60-day periods."
+    },
+    {
+      "eval_id": "srf:3",
+      "source": "srf",
+      "key": "3",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [3],
+      "human_rationale": "GG.1503 p. 3 states Medi-Cal primary members may access hospice care within 24 hours of notification without prior authorization for RHC, CHC, and Respite."
+    },
+    {
+      "eval_id": "srf:5",
+      "source": "srf",
+      "key": "5",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [3, 6, 10],
+      "human_rationale": "GG.1503 pp. 3, 6, 10 affirm coverage of medically necessary services for conditions unrelated to the terminal illness."
+    },
+    {
+      "eval_id": "srf:25",
+      "source": "srf",
+      "key": "25",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503", "GG.1500"],
+      "expected_pages": [15, 16],
+      "human_rationale": "GG.1503 pp. 15-16 list all 12 Medi-Cal hospice services verbatim; GG.1500 p. 3 establishes in-network use unless unavailable."
+    },
+    {
+      "eval_id": "srf:32",
+      "source": "srf",
+      "key": "32",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [9, 11],
+      "human_rationale": "GG.1503 p. 9 details face-to-face encounter timing (within 30 days prior to 3rd+ benefit period recertification) and p. 11 references DHCS billing manual."
+    },
+    {
+      "eval_id": "srf:40",
+      "source": "srf",
+      "key": "40",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [4, 5, 6],
+      "human_rationale": "GG.1503 pp. 4-6 cover two-tier RHC rates (days 1-60 vs 61+), 60-day discharge/readmission reset rules, and last-7-days SIA payment."
+    },
+    {
+      "eval_id": "srf:11",
+      "source": "srf",
+      "key": "11",
+      "expected_status": "CONTRADICTION_RISK",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [3, 9],
+      "human_rationale": "GG.1503 pp. 3 and 9 allow 30 calendar days to submit hospice election notification, directly conflicting with APL 25-008's 5-calendar-day requirement."
+    },
+    {
+      "eval_id": "srf:15",
+      "source": "srf",
+      "key": "15",
+      "expected_status": "CONTRADICTION_RISK",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [18],
+      "human_rationale": "GG.1503 p. 18 defines 'Terminally Ill' as 6 months or less, while on the same glossary page 'Terminal Illness' is defined as 1 year or less."
+    },
+    {
+      "eval_id": "srf:12",
+      "source": "srf",
+      "key": "12",
+      "expected_status": "PARTIAL",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [9],
+      "human_rationale": "GG.1503 p. 9 denies payment for days prior to late (>30-day) notification, but omits explicit provider-liability and member balance-billing prohibition language."
+    },
+    {
+      "eval_id": "srf:18",
+      "source": "srf",
+      "key": "18",
+      "expected_status": "PARTIAL",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [3, 4],
+      "human_rationale": "GG.1503 pp. 3-4 exempt RHC, CHC, and Respite from prior auth and require auth for GIP, but omit the exact 5-document GIP prior-auth checklist and physician-service PA exemption."
+    },
+    {
+      "eval_id": "srf:56",
+      "source": "srf",
+      "key": "56",
+      "expected_status": "PARTIAL",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [7, 10],
+      "human_rationale": "GG.1503 requires submission of the signed Hospice Election Form, but omits the new APL 25-008 hospice addendum form submission requirement."
+    },
+    {
+      "eval_id": "srf:63",
+      "source": "srf",
+      "key": "63",
+      "expected_status": "PARTIAL",
+      "expected_policies": ["EE.1111"],
+      "expected_pages": [1, 8],
+      "human_rationale": "EE.1111 mandates complete, accurate, timely encounter data, but does not enumerate hospice-specific referring/rendering/start-date fields."
+    },
+    {
+      "eval_id": "srf:17",
+      "source": "srf",
+      "key": "17",
+      "expected_status": "GAP",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [2, 7],
+      "human_rationale": "GG.1503 has no clause stating CMS terminal-status guidelines are non-exclusive tools that do not replace physician judgment."
+    },
+    {
+      "eval_id": "srf:41",
+      "source": "srf",
+      "key": "41",
+      "expected_status": "GAP",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [5],
+      "human_rationale": "GG.1503 omits the day-of-discharge payment rule (home care rate on discharge day unless inpatient death)."
+    },
+    {
+      "eval_id": "srf:45",
+      "source": "srf",
+      "key": "45",
+      "expected_status": "GAP",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [5],
+      "human_rationale": "GG.1503 omits the 95% minimum NF/SNF room-and-board pass-through floor and 100% Medi-Cal ceiling."
+    },
+    {
+      "eval_id": "srf:50",
+      "source": "srf",
+      "key": "50",
+      "expected_status": "CONTRADICTION_RISK",
+      "expected_policies": ["GG.1503"],
+      "expected_pages": [3, 10],
+      "human_rationale": "APL 25-008 requires dual submission of the DHCS election form to both DHCS and MCP for dual eligibles; GG.1503 p. 3 exempts community Medicare A/B members from notification."
+    },
+    {
+      "eval_id": "ecm:sec-4-overview:OBL-1",
+      "source": "ecm",
+      "section_id": "sec-4-overview",
+      "key": "OBL-1",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1354"],
+      "expected_pages": [2, 3],
+      "human_rationale": "GG.1354 pp. 2-3 explicitly restricts CalOptima Medi-Cal ECM eligibility to members enrolled in the Medi-Cal Managed Care plan."
+    },
+    {
+      "eval_id": "ecm:sec-4-overview:OBL-2",
+      "source": "ecm",
+      "section_id": "sec-4-overview",
+      "key": "OBL-2",
+      "expected_status": "GAP",
+      "expected_policies": ["GG.1354"],
+      "expected_pages": [7],
+      "human_rationale": "Zero ECM policies (GG.1354-GG.1357) mention the Share of Cost (SOC) eligibility exclusion rule."
+    },
+    {
+      "eval_id": "ecm:sec-8-auth:OBL-1",
+      "source": "ecm",
+      "section_id": "sec-8-auth",
+      "key": "OBL-1",
+      "expected_status": "COMPLIANT",
+      "expected_policies": ["GG.1354"],
+      "expected_pages": [8, 9],
+      "human_rationale": "GG.1354 pp. 8-9 mandates proactive data-driven identification of members eligible for ECM using utilization, claims, HIE, and SDOH data."
+    },
+    {
+      "eval_id": "ecm:sec-8-auth:OBL-2",
+      "source": "ecm",
+      "section_id": "sec-8-auth",
+      "key": "OBL-2",
+      "expected_status": "GAP",
+      "expected_policies": ["GG.1356", "GG.1354"],
+      "expected_pages": [2, 3],
+      "human_rationale": "Zero Medi-Cal P&Ps contain the January 2026 'Streamlined Authorization' framework (2024 P&Ps predate the 2026 policy guide update)."
+    }
+  ]
+}
